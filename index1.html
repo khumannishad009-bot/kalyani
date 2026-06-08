@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoRent - Car Rental Service</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f5f5; color: #333; }
+    header { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; padding: 25px; text-align: center; }
+    header h1 { font-size: 32px; }
+    nav { background: #0f1c3f; padding: 12px; text-align: center; position: sticky; top: 0; z-index: 10; }
+    nav button { background: #2a5298; color: white; border: none; padding: 10px 22px; margin: 5px; cursor: pointer; border-radius: 5px; font-weight: 600; }
+    nav button.active { background: #ff6b35; }
+ .container { max-width: 1300px; margin: 25px auto; padding: 0 15px; }
+ .section { display: none; }
+ .section.active { display: block; }
+    h2 { color: #1e3c72; margin-bottom: 20px; font-size: 26px; }
+    
+    /* Car List */
+   .filter-bar { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+   .filter-bar select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px; margin-right: 10px; }
+   .car-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; }
+   .car-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: 0.3s; }
+   .car-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+   .car-card img { width: 100%; height: 200px; object-fit: cover; }
+   .car-info { padding: 18px; }
+   .car-info h3 { color: #1e3c72; margin-bottom: 8px; font-size: 20px; }
+   .car-specs { display: flex; gap: 15px; margin: 12px 0; font-size: 14px; color: #666; }
+   .car-specs span { display: flex; align-items: center; gap: 5px; }
+   .price-tag { background: #e8f5e9; color: #2e7d32; padding: 8px 12px; border-radius: 6px; font-weight: bold; font-size: 18px; display: inline-block; margin: 10px 0; }
+   .price-tag small { font-size: 13px; color: #555; font-weight: normal; }
+   .btn-book { background: #ff6b35; color: white; padding: 12px; border: none; border-radius: 6px; width: 100%; cursor: pointer; font-weight: bold; font-size: 15px; }
+   .btn-book:hover { background: #e55a2b; }
+    
+    /* Booking Form */
+   .booking-form { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 700px; margin: auto; }
+   .form-group { margin-bottom: 18px; }
+   .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #1e3c72; }
+   .form-group input,.form-group select { width: 100%; padding: 11px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; }
+   .form-row { display: flex; gap: 15px; }
+   .form-row.form-group { flex: 1; }
+   .total-box { background: #f0f7ff; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2a5298; }
+   .total-box h3 { color: #1e3c72; }
+    
+    /* Driver Details */
+   .driver-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+   .driver-card { background: white; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+   .driver-card img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid #2a5298; margin-bottom: 15px; }
+   .driver-card h3 { color: #1e3c72; margin-bottom: 5px; }
+   .driver-card p { color: #666; font-size: 14px; margin: 5px 0; }
+   .rating { color: #ff9800; font-weight: bold; margin: 10px 0; }
+   .badge { background: #e3f2fd; color: #1565c0; padding: 4px 10px; border-radius: 12px; font-size: 12px; display: inline-block; margin: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚗 GoRent</h1>
+  <p>Premium Cars on Rent - Book Now & Drive</p>
+</header>
+
+<nav>
+  <button onclick="showSection('cars')" class="active">Car List</button>
+  <button onclick="showSection('booking')">Booking Form</button>
+  <button onclick="showSection('drivers')">Driver Details</button>
+</nav>
+
+<div class="container">
+  
+  <!-- 1. CAR LIST -->
+  <div id="cars" class="section active">
+    <h2>Available Cars - Price per Day</h2>
+    <div class="filter-bar">
+      <label>Filter: </label>
+      <select id="carType" onchange="filterCars()">
+        <option value="all">All Cars</option>
+        <option value="suv">SUV</option>
+        <option value="sedan">Sedan</option>
+        <option value="hatchback">Hatchback</option>
+        <option value="luxury">Luxury</option>
+      </select>
+    </div>
+    <div class="car-grid" id="carGrid"></div>
+  </div>
+
+  <!-- 2. BOOKING FORM -->
+  <div id="booking" class="section">
+    <h2>Book Your Car</h2>
+    <div class="booking-form">
+      <div class="form-group">
+        <label>Select Car</label>
+        <select id="selectedCar" onchange="calculateTotal()">
+          <option value="">Choose a car</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pickup Date</label>
+          <input type="date" id="pickupDate" onchange="calculateTotal()">
+        </div>
+        <div class="form-group">
+          <label>Return Date</label>
+          <input type="date" id="returnDate" onchange="calculateTotal()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="customerName" placeholder="Enter your name">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="phone" placeholder="9876543210">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Pickup Location</label>
+        <select id="location">
+          <option value="">Select City</option>
+          <option value="Delhi">Delhi</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Bangalore">Bangalore</option>
+          <option value="Pune">Pune</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="withDriver" onchange="calculateTotal()"> Add Driver (+₹500/day)</label>
+      </div>
+      <div class="total-box" id="totalBox" style="display:none;">
+        <h3>Total Amount: ₹<span id="totalAmount">0</span></h3>
+        <p id="totalDays"></p>
+      </div>
+      <button class="btn-book" onclick="submitBooking()">Confirm Booking</button>
+    </div>
+  </div>
+
+  <!-- 3. DRIVER DETAILS -->
+  <div id="drivers" class="section">
+    <h2>Our Professional Drivers</h2>
+    <div class="driver-grid" id="driverGrid"></div>
+  </div>
+
+</div>
+
+<script>
+  const cars = [
+    {
+      id: 1, name: "Hyundai Creta", type: "suv", price: 2500,
+      image: "https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=600",
+      seats: 5, fuel: "Petrol", transmission: "Manual", ac: true
+    },
+    {
+      id: 2, name: "Maruti Swift", type: "hatchback", price: 1200,
+      image: "https://images.unsplash.com/photo-1552519507-da3b142019e3?w=600",
+      seats: 5, fuel: "Petrol", transmission: "Manual", ac: true
+    },
+    {
+      id: 3, name: "Toyota Innova", type: "suv", price: 3500,
+      image: "https://images.unsplash.com/photo-1519641471654-76ce01063660?w=600",
+      seats: 7, fuel: "Diesel", transmission: "Automatic", ac: true
+    },
+    {
+      id: 4, name: "Honda City", type: "sedan", price: 2000,
+      image: "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?w=600",
+      seats: 5, fuel: "Petrol", transmission: "Automatic", ac: true
+    },
+    {
+      id: 5, name: "BMW 5 Series", type: "luxury", price: 8000,
+      image: "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=600",
+      seats: 5, fuel: "Petrol", transmission: "Automatic", ac: true
+    },
+    {
+      id: 6, name: "Tata Nexon", type: "suv", price: 1800,
+      image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?w=600",
+      seats: 5, fuel: "Petrol", transmission: "Manual", ac: true
+    }
+  ];
+
+  const drivers = [
+    {
+      name: "Rajesh Kumar", exp: "8 Years", rating: 4.8,
+      image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300",
+      lang: ["Hindi", "English"], verified: true
+    },
+    {
+      name: "Amit Singh", exp: "12 Years", rating: 4.9,
+      image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=300",
+      lang: ["Hindi", "Punjabi"], verified: true
+    },
+    {
+      name: "Suresh Patel", exp: "6 Years", rating: 4.7,
+      image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300",
+      lang: ["Hindi", "Gujarati", "English"], verified: true
+    },
+    {
+      name: "Vikram Rao", exp: "10 Years", rating: 4.9,
+      image: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=300",
+      lang: ["Hindi", "English", "Kannada"], verified: true
+    }
+  ];
+
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  function renderCars(data = cars) {
+    const grid = document.getElementById('carGrid');
+    grid.innerHTML = '';
+    data.forEach(car => {
+      grid.innerHTML += `
+        <div class="car-card">
+          <img src="${car.image}" alt="${car.name}">
+          <div class="car-info">
+            <h3>${car.name}</h3>
+            <div class="car-specs">
+              <span>👥 ${car.seats} Seater</span>
+              <span>⛽ ${car.fuel}</span>
+              <span>⚙️ ${car.transmission}</span>
+            </div>
+            <div class="price-tag">₹${car.price} <small>/ day</small></div>
+            <button class="btn-book" onclick="bookCar(${car.id})">Book Now</button>
+          </div>
+        </div>`;
+    });
+    updateCarDropdown();
+  }
+
+  function filterCars() {
+    const type = document.getElementById('carType').value;
+    if(type === 'all') renderCars(cars);
+    else renderCars(cars.filter(c => c.type === type));
+  }
+
+  function updateCarDropdown() {
+    const select = document.getElementById('selectedCar');
+    select.innerHTML = '<option value="">Choose a car</option>';
+    cars.forEach(car => {
+      select.innerHTML += `<option value="${car.id}" data-price="${car.price}">${car.name} - ₹${car.price}/day</option>`;
+    });
+  }
+
+  function bookCar(carId) {
+    document.getElementById('selectedCar').value = carId;
+    showSection('booking');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('nav button')[1].classList.add('active');
+    calculateTotal();
+    window.scrollTo(0, 0);
+  }
+
+  function calculateTotal() {
+    const carSelect = document.getElementById('selectedCar');
+    const pickup = new Date(document.getElementById('pickupDate').value);
+    const returnDate = new Date(document.getElementById('returnDate').value);
+    const withDriver = document.getElementById('withDriver').checked;
+    
+    if(!carSelect.value ||!pickup ||!returnDate || returnDate <= pickup) {
+      document.getElementById('totalBox').style.display = 'none';
+      return;
+    }
+    
+    const days = Math.ceil((returnDate - pickup) / (1000 * 60 * 60 * 24));
+    const carPrice = parseInt(carSelect.options[carSelect.selectedIndex].dataset.price);
+    const driverCharge = withDriver? 500 : 0;
+    const total = (carPrice + driverCharge) * days;
+    
+    document.getElementById('totalAmount').textContent = total;
+    document.getElementById('totalDays').textContent = `${days} days × ₹${carPrice}${withDriver? ' + ₹500 driver' : ''} = ₹${total}`;
+    document.getElementById('totalBox').style.display = 'block';
+  }
+
+  function submitBooking() {
+    const carId = document.getElementById('selectedCar').value;
+    const name = document.getElementById('customerName').value;
+    const phone = document.getElementById('phone').value;
+    const pickup = document.getElementById('pickupDate').value;
+    const returnDate = document.getElementById('returnDate').value;
+    
+    if(!carId ||!name ||!phone ||!pickup ||!returnDate) {
+      alert('Please fill all fields');
+      return;
+    }
+    
+    const carName = cars.find(c => c.id == carId).name;
+    alert(`Booking Confirmed!\n\nCar: ${carName}\nName: ${name}\nPickup: ${pickup}\nReturn: ${returnDate}\n\nWe will call you at ${phone} shortly.`);
+    
+    // Reset form
+    document.querySelector('.booking-form').reset();
+    document.getElementById('totalBox').style.display = 'none';
+  }
+
+  function renderDrivers() {
+    const grid = document.getElementById('driverGrid');
+    grid.innerHTML = '';
+    drivers.forEach(driver => {
+      grid.innerHTML += `
+        <div class="driver-card">
+          <img src="${driver.image}" alt="${driver.name}">
+          <h3>${driver.name}</h3>
+          <p>⭐ ${driver.rating} Rating</p>
+          <p>${driver.exp} Experience</p>
+          <div>
+            ${driver.lang.map(l => `<span class="badge">${l}</span>`).join('')}
+          </div>
+          ${driver.verified? '<p style="color: green; margin-top:10px;">✓ Police Verified</p>' : ''}
+        </div>`;
+    });
+  }
+
+  // Initial Load
+  renderCars();
+  renderDrivers();
+  
+  // Set min date to today
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('pickupDate').min = today;
+  document.getElementById('returnDate').min = today;
+</script>
+
+</body>
+</html>
